@@ -1,5 +1,3 @@
-"""Config- und Options-Flow."""
-
 from __future__ import annotations
 
 from collections.abc import Mapping
@@ -53,7 +51,7 @@ _LOGGER = logging.getLogger(__name__)
 _TOKEN = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 _URL = TextSelector(TextSelectorConfig(type=TextSelectorType.URL))
 
-# Hassfest verbietet URLs in Übersetzungen – das Beispiel kommt als Platzhalter.
+# Hassfest erlaubt keine URLs in Übersetzungen. Deshalb ist das Beispiel ein Platzhalter.
 PLACEHOLDERS = {"example_url": "https://netbird.example.com"}
 
 
@@ -78,10 +76,10 @@ def _normalize(user_input: Mapping[str, Any]) -> dict[str, Any]:
 
 
 async def validate_input(hass: HomeAssistant, data: dict[str, Any]) -> dict[str, str]:
-    """Verbindung und Token testen; leeres Dict bedeutet Erfolg."""
+    """Liefert ein leeres Dict, wenn Verbindung und Token funktionieren."""
     client = build_client(hass, data)
     try:
-        # Nur Peers prüfen: /users/current lehnt Service User grundsätzlich ab.
+        # Der Test nutzt Peers, weil /users/current keine Service User erlaubt.
         await client.peers()
     except NetBirdAuthError:
         return {"base": "invalid_auth"}

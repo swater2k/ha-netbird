@@ -1,5 +1,3 @@
-"""Pytest-Setup."""
-
 from __future__ import annotations
 
 import json
@@ -53,10 +51,10 @@ def mock_api(
     overrides: dict[str, Any] | None = None,
     status: dict[str, int] | None = None,
 ) -> None:
-    """Registriert alle Lese-Endpunkte; ``overrides`` ersetzt Antworten."""
+    """``overrides`` ersetzt einzelne Antworten."""
     aioclient_mock.clear_requests()
     overrides = overrides or {}
-    # Wie auf einem echten Server: Service User bekommen auf /users/current 403.
+    # Auch ein echter Server antwortet Service Usern hier mit 403.
     status = {"/users/current": 403} | (status or {})
     if "/users/current" in overrides:
         status.pop("/users/current")

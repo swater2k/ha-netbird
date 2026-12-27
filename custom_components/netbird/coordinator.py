@@ -1,5 +1,3 @@
-"""DataUpdateCoordinator für NetBird."""
-
 from __future__ import annotations
 
 import asyncio
@@ -52,7 +50,6 @@ T = TypeVar("T")
 
 
 def control_modules() -> list[str]:
-    """Alle Rechtemodule, die eine Steuerfunktion braucht, flach."""
     result: list[str] = []
     for modules in CONTROL_MODULES.values():
         result.extend([modules] if isinstance(modules, str) else modules)
@@ -64,7 +61,7 @@ READ_ONLY_ROLES = frozenset({"auditor", "user", "usage_viewer", "billing_admin"}
 
 
 def parse_time(value: Any) -> datetime | None:
-    """NetBird liefert RFC3339; Nullwerte kommen als ``0001-01-01…``."""
+    """NetBird liefert RFC 3339. ``0001-01-01…`` bedeutet: kein Wert."""
     if not value or not isinstance(value, str) or value.startswith("0001-"):
         return None
     parsed = dt_util.parse_datetime(value)
@@ -76,7 +73,7 @@ def parse_time(value: Any) -> datetime | None:
 def find_device(
     registry: dr.DeviceRegistry, identifier: str, entry_id: str
 ) -> dr.DeviceEntry | None:
-    """Gerät dieses Eintrags suchen – mit der neuen API ab HA 2026.9, sonst der alten."""
+    """Home Assistant 2026.9 hat dafür eine neue API."""
     if hasattr(registry, "async_get_device_by_identifier"):
         return registry.async_get_device_by_identifier((DOMAIN, identifier), entry_id)
     return registry.async_get_device(identifiers={(DOMAIN, identifier)})
@@ -117,7 +114,7 @@ class NetBirdData:
 
     @property
     def permissions(self) -> dict[str, dict[str, bool]]:
-        """Rechte je Modul; fehlen sie in der Antwort, werden sie aus der Rolle abgeleitet."""
+        """Wenn die Rechte in der Antwort fehlen, gelten die Rechte der Rolle."""
         modules = (self.current_user.get("permissions") or {}).get("modules")
         if modules:
             return modules
@@ -127,7 +124,7 @@ class NetBirdData:
         elif role in READ_ONLY_ROLES:
             allowed = False
         else:
-            # Unbekannte oder gemischte Rolle: lieber nicht falsch warnen.
+            # Bei einer unbekannten Rolle darf es keine falsche Warnung geben.
             return {}
         return {
             module: {"read": True, "create": allowed, "update": allowed, "delete": allowed}
@@ -166,15 +163,13 @@ class NetBirdData:
         return names
 
     def router_online(self, router: dict[str, Any]) -> bool:
-        """Ein Router ist online, wenn er aktiv ist und mind. ein Peer verbunden."""
+        """Ein Router ist online, wenn er aktiv ist und mindestens ein Peer verbunden ist."""
         if not router.get("enabled", True):
             return False
         return any(self.peer_connected(pid) for pid in self._router_peer_ids(router))
 
 
 class NetBirdCoordinator(DataUpdateCoordinator[NetBirdData]):
-    """Liest den Zustand des Management-Servers und leitet Ereignisse ab."""
-
     config_entry: ConfigEntry
 
     def __init__(
@@ -198,10 +193,10 @@ class NetBirdCoordinator(DataUpdateCoordinator[NetBirdData]):
         self._seen_audit: set[str] | None = None
         self._last_audit: dict[str, Any] | None = None
 
-    # ------------------------------------------------------------------ #
-
     async def _optional(self, feature: str, call: Awaitable[T]) -> T | None:
-        """Optionaler Bereich: 404 merkt ihn als nicht unterstützt, 403 überspringt."""
+        """Bei 404 fragt die Integration diesen Bereich nicht mehr ab. Bei 403 fehlt er nur in
+        diesem Abruf.
+        """
         if feature in self.unsupported:
             if asyncio.iscoroutine(call):
                 call.close()
@@ -209,10 +204,10 @@ class NetBirdCoordinator(DataUpdateCoordinator[NetBirdData]):
         try:
             return await call
         except NetBirdNotFoundError:
-            _LOGGER.info("NetBird-Server kennt %s nicht, Bereich wird ausgelassen", feature)
+            _LOGGER.info("Der NetBird-Server kennt %s nicht. Dieser Bereich fehlt.", feature)
             self.unsupported.add(feature)
         except NetBirdPermissionError:
-            _LOGGER.debug("Keine Leserechte für %s", feature)
+            _LOGGER.debug("Es gibt keine Leserechte für %s", feature)
         return None
 
     async def _async_update_data(self) -> NetBirdData:
@@ -226,10 +221,9 @@ class NetBirdCoordinator(DataUpdateCoordinator[NetBirdData]):
                 users = await self.client.users()
             except NetBirdPermissionError:
                 users = []
-            # Die Benutzerliste markiert den Token-Inhaber mit is_current.
-            # /users/current lehnt Service User mit 403 ab und dient nur als
-            # Rückfall für Tokens normaler Benutzer. Ohne eigenen Benutzer
-            # fehlen lediglich Rechteprüfung und Token-Ablauf.
+            # In der Benutzerliste hat der Besitzer des Tokens den Wert is_current. /users/current
+            # erlaubt keine Service User (403) und hilft nur bei normalen Benutzern. Ohne eigenen
+            # Benutzer fehlen nur die Prüfung der Rechte und der Ablauf des Tokens.
             current_user = next((u for u in users if u.get("is_current")), None)
             if current_user is None:
                 try:
@@ -288,7 +282,7 @@ class NetBirdCoordinator(DataUpdateCoordinator[NetBirdData]):
         return data
 
     async def _fetch_accessible(self, peer_ids: list[str]) -> dict[str, int]:
-        """Anzahl erreichbarer Peers je Peer – eine Anfrage pro Peer."""
+        """Braucht für jeden Peer eine eigene Anfrage."""
         if FEATURE_ACCESSIBLE_PEERS in self.unsupported:
             return {}
         result: dict[str, int] = {}
@@ -315,8 +309,6 @@ class NetBirdCoordinator(DataUpdateCoordinator[NetBirdData]):
 
         loaded = await asyncio.gather(*(_load(n) for n in networks if n.get("id")))
         return {item.network["id"]: item for item in loaded}
-
-    # --- Ableitungen ----------------------------------------------------- #
 
     def _process_peers(self, data: NetBirdData) -> None:
         current = data.peers
@@ -363,7 +355,7 @@ class NetBirdCoordinator(DataUpdateCoordinator[NetBirdData]):
         )
         ids = {e["id"] for e in events}
         if self._seen_audit is not None:
-            # Erster Lauf ist nur die Grundlinie – alte Ereignisse nicht erneut feuern.
+            # Der erste Abruf löst keine alten Ereignisse aus.
             for event in events:
                 if event["id"] not in self._seen_audit:
                     self.hass.bus.async_fire(EVENT_AUDIT, self._audit_payload(event))
@@ -383,8 +375,6 @@ class NetBirdCoordinator(DataUpdateCoordinator[NetBirdData]):
             "target_id": event.get("target_id"),
             "meta": event.get("meta") or {},
         }
-
-    # --- Reparaturhinweise ------------------------------------------------- #
 
     def _update_issues(self, data: NetBirdData) -> None:
         entry = self.config_entry

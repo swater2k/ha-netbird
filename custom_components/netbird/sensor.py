@@ -1,5 +1,3 @@
-"""Sensoren."""
-
 from __future__ import annotations
 
 from collections.abc import Callable
@@ -33,11 +31,6 @@ def _human_users(data: NetBirdData) -> list[dict[str, Any]]:
 
 def _user_list(users: list[dict[str, Any]]) -> list[str]:
     return [u.get("email") or u.get("name") or u.get("id", "") for u in users]
-
-
-# --------------------------------------------------------------------------- #
-# Server                                                                       #
-# --------------------------------------------------------------------------- #
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -197,7 +190,7 @@ class ServerSensor(NetBirdEntity, SensorEntity):
 
 
 class LastAuditEventSensor(NetBirdEntity, SensorEntity):
-    """Zuletzt protokolliertes Audit-Ereignis; jedes neue feuert zusätzlich ein HA-Event."""
+    """Jeder neue Eintrag löst auch ein Ereignis in Home Assistant aus."""
 
     _attr_translation_key = "last_audit_event"
 
@@ -221,11 +214,6 @@ class LastAuditEventSensor(NetBirdEntity, SensorEntity):
             "target_id": event.get("target_id"),
             "meta": event.get("meta") or {},
         }
-
-
-# --------------------------------------------------------------------------- #
-# Peers                                                                        #
-# --------------------------------------------------------------------------- #
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -307,14 +295,7 @@ class PeerSensor(NetBirdPeerEntity, SensorEntity):
         return self.entity_description.value_fn(self.peer)
 
 
-# --------------------------------------------------------------------------- #
-# Gruppen, Setup-Keys, Netzwerke                                               #
-# --------------------------------------------------------------------------- #
-
-
 class GroupSensor(NetBirdEntity, SensorEntity):
-    """Anzahl Peers einer Gruppe."""
-
     _attr_translation_key = "group_peers"
     _attr_state_class = SensorStateClass.MEASUREMENT
 
@@ -349,8 +330,6 @@ class GroupSensor(NetBirdEntity, SensorEntity):
 
 
 class SetupKeySensor(NetBirdEntity, SensorEntity):
-    """Zustand eines Setup-Keys (gültig, abgelaufen, widerrufen, aufgebraucht)."""
-
     _attr_translation_key = "setup_key"
     _attr_device_class = SensorDeviceClass.ENUM
     _attr_options = SETUP_KEY_STATES
@@ -396,8 +375,6 @@ class SetupKeySensor(NetBirdEntity, SensorEntity):
 
 
 class NetworkResourcesSensor(NetBirdNetworkEntity, SensorEntity):
-    """Anzahl der Resources eines Netzwerks."""
-
     _attr_translation_key = "network_resources"
     _attr_state_class = SensorStateClass.MEASUREMENT
 
@@ -425,8 +402,6 @@ class NetworkResourcesSensor(NetBirdNetworkEntity, SensorEntity):
 
 
 class ZoneRecordsSensor(NetBirdEntity, SensorEntity):
-    """Anzahl der Einträge einer eigenen DNS-Zone."""
-
     _attr_translation_key = "zone_records"
     _attr_state_class = SensorStateClass.MEASUREMENT
 
@@ -473,8 +448,6 @@ SERVICE_STATES = [
 
 
 class ServiceStatusSensor(NetBirdEntity, SensorEntity):
-    """Status eines Dienstes des NetBird-Reverse-Proxys."""
-
     _attr_translation_key = "service_status"
     _attr_device_class = SensorDeviceClass.ENUM
     _attr_options = SERVICE_STATES
@@ -508,7 +481,7 @@ class ServiceStatusSensor(NetBirdEntity, SensorEntity):
 
 
 class AccessiblePeersSensor(NetBirdPeerEntity, SensorEntity):
-    """Wie viele Peers dieser Peer laut Policies erreichen darf."""
+    """Die Policies legen fest, welche Peers erreichbar sind."""
 
     _attr_translation_key = "accessible_peers"
     _attr_state_class = SensorStateClass.MEASUREMENT

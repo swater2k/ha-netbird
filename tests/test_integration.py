@@ -1,5 +1,3 @@
-"""Setup, Entitäten, Ereignisse, Schalter, Aktionen und Reparaturhinweise."""
-
 from __future__ import annotations
 
 from datetime import timedelta
@@ -49,16 +47,13 @@ async def test_entities(hass: HomeAssistant, config_entry, aioclient_mock) -> No
     await _setup(hass, config_entry)
     assert config_entry.state is ConfigEntryState.LOADED
 
-    # Peers
     assert hass.states.get("binary_sensor.netbird_router_connected").state == "on"
     assert hass.states.get("binary_sensor.s25_connected").state == "off"
     assert hass.states.get("binary_sensor.s25_login_expired").state == "off"
     assert hass.states.get("sensor.netbird_router_netbird_ip").state == "100.105.196.120"
     assert hass.states.get("sensor.s25_last_seen").state == "2026-09-26T07:30:00+00:00"
-    # standardmäßig deaktiviert
     assert hass.states.get("sensor.s25_connection_ip") is None
 
-    # Server
     online = hass.states.get("sensor.netbird_peers_online")
     assert online.state == "1"
     assert online.attributes["offline"] == ["s25+"]
@@ -79,11 +74,10 @@ async def test_entities(hass: HomeAssistant, config_entry, aioclient_mock) -> No
     assert update.attributes["installed_version"] == "0.79.0"
     assert update.attributes["latest_version"] == "0.80.1"
 
-    # Netzwerk: Router läuft über die Gruppe routing-peers
+    # Der Router gehört zur Gruppe routing-peers.
     assert hass.states.get("binary_sensor.netbird_heimnetz_routing_peer_online").state == "on"
     assert hass.states.get("sensor.netbird_heimnetz_resources").state == "1"
 
-    # ohne Optionen keine Schalter
     assert not hass.states.async_entity_ids("switch")
 
 
@@ -122,7 +116,6 @@ async def test_audit_events(hass: HomeAssistant, config_entry, aioclient_mock) -
     fired = []
     hass.bus.async_listen(EVENT_AUDIT, fired.append)
 
-    # erneutes Abfragen ohne neue Einträge feuert nichts
     await _refresh(hass, config_entry)
     assert fired == []
 
@@ -192,7 +185,7 @@ async def test_token_expiring_issue(hass: HomeAssistant, config_entry, aioclient
 @pytest.mark.parametrize("options", [{"control_policies": True}])
 async def test_missing_permissions_issue(hass: HomeAssistant, config_entry, aioclient_mock) -> None:
     users = load("users")
-    users[2]["role"] = "auditor"  # der Service User aus der Benutzerliste
+    users[2]["role"] = "auditor"
     mock_api(aioclient_mock, {"/users": users})
     await _setup(hass, config_entry)
     issue = ir.async_get(hass).async_get_issue(
@@ -206,7 +199,6 @@ async def test_missing_permissions_issue(hass: HomeAssistant, config_entry, aioc
 async def test_permissions_from_current_user(
     hass: HomeAssistant, config_entry, aioclient_mock
 ) -> None:
-    """Token eines normalen Benutzers: Rechte kommen direkt aus /users/current."""
     users = [u for u in load("users") if not u["is_service_user"]]
     user = load("current_user")
     user["permissions"]["modules"]["policies"]["update"] = False
@@ -215,11 +207,6 @@ async def test_permissions_from_current_user(
     assert ir.async_get(hass).async_get_issue(
         DOMAIN, f"missing_permissions_{config_entry.entry_id}"
     )
-
-
-# --------------------------------------------------------------------------- #
-# Steuerung                                                                    #
-# --------------------------------------------------------------------------- #
 
 
 @pytest.mark.parametrize("options", [{"control_policies": True}])
@@ -376,7 +363,7 @@ async def test_unload(hass: HomeAssistant, config_entry, aioclient_mock) -> None
 
 
 async def test_older_server(hass: HomeAssistant, config_entry, aioclient_mock) -> None:
-    """Ohne /users/current und ohne Peer-Freigabe lädt die Integration trotzdem."""
+    """Dieser Server hat kein /users/current und keine Freigabe für Peers."""
     peers = load("peers")
     for peer in peers:
         peer.pop("approval_required")
@@ -391,7 +378,6 @@ async def test_older_server(hass: HomeAssistant, config_entry, aioclient_mock) -
 
 @pytest.mark.parametrize("options", [{"control_policies": True}])
 async def test_entity_ids_ignore_area(hass: HomeAssistant, config_entry, aioclient_mock) -> None:
-    """Neue Entitäten bekommen kein Bereichs-Präfix, auch wenn das Gerät einen Bereich hat."""
     from homeassistant.helpers import area_registry as ar
 
     mock_api(aioclient_mock)
@@ -415,11 +401,6 @@ async def test_entity_ids_ignore_area(hass: HomeAssistant, config_entry, aioclie
     assert not [e for e in hass.states.async_entity_ids() if "waschraum" in e]
 
 
-# --------------------------------------------------------------------------- #
-# 0.2: DNS, Reverse Proxy, erreichbare Peers                                    #
-# --------------------------------------------------------------------------- #
-
-
 async def test_dns_and_reverse_proxy_entities(
     hass: HomeAssistant, config_entry, aioclient_mock
 ) -> None:
@@ -436,7 +417,6 @@ async def test_dns_and_reverse_proxy_entities(
     assert records.attributes["records"][0]["name"] == "nas.home.internal"
     assert hass.states.get("sensor.netbird_reverse_proxy_wiki_status").state == "active"
     assert hass.states.get("binary_sensor.netbird_reverse_proxy_wiki").state == "on"
-    # ohne Option keine Anfragen je Peer
     assert not [c for c in _calls(aioclient_mock, "GET") if "accessible-peers" in c[0]]
     assert hass.states.get("sensor.netbird_router_accessible_peers") is None
 
@@ -474,14 +454,13 @@ async def test_dns_control(hass: HomeAssistant, config_entry, aioclient_mock) ->
     aioclient_mock.post(f"{API}/dns/zones/z-1/records", json={})
     aioclient_mock.delete(f"{API}/dns/zones/z-1/records/r-2", status=200)
     await hass.services.async_call("switch", "turn_off", {"entity_id": ns_switch}, blocking=True)
-    # vorhandenen Eintrag aktualisieren (Kurzname wird ergänzt) …
+    # Der Eintrag existiert schon. Die Aktion ergänzt den kurzen Namen.
     await hass.services.async_call(
         DOMAIN,
         "set_dns_record",
         {"zone": "home.internal", "name": "nas", "type": "a", "content": "192.0.2.21"},
         blocking=True,
     )
-    # … und einen neuen anlegen
     await hass.services.async_call(
         DOMAIN,
         "set_dns_record",

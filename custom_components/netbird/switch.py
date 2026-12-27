@@ -1,5 +1,3 @@
-"""Schalter (nur wenn in den Optionen freigegeben)."""
-
 from __future__ import annotations
 
 from typing import Any
@@ -78,7 +76,8 @@ async def _call(coordinator: NetBirdCoordinator, coro) -> None:
         await coro
     except NetBirdPermissionError as err:
         raise HomeAssistantError(
-            "NetBird: the service user lacks permission for this action (role admin required)"
+            "NetBird: the service user does not have permission for this action. The admin "
+            "role is necessary."
         ) from err
     except NetBirdError as err:
         raise HomeAssistantError(f"NetBird: {err}") from err
@@ -219,8 +218,6 @@ class RouterSwitch(_NetworkItemSwitch):
 
 
 class DnsItemSwitch(NetBirdEntity, SwitchEntity):
-    """Nameserver-Gruppe oder DNS-Zone ein- und ausschalten."""
-
     def __init__(
         self, coordinator: NetBirdCoordinator, entry: NetBirdConfigEntry, kind: str, item_id: str
     ) -> None:

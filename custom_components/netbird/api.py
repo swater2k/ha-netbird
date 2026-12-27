@@ -1,5 +1,3 @@
-"""Schlanker asynchroner Client für die NetBird-Management-API."""
-
 from __future__ import annotations
 
 import json
@@ -12,31 +10,31 @@ REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=20)
 
 
 class NetBirdError(Exception):
-    """Basisfehler."""
+    pass
 
 
 class NetBirdConnectionError(NetBirdError):
-    """Server nicht erreichbar oder Antwort unbrauchbar."""
+    pass
 
 
 class NetBirdAuthError(NetBirdError):
-    """Token ungültig oder abgelaufen (HTTP 401)."""
+    pass
 
 
 class NetBirdPermissionError(NetBirdError):
-    """Token gültig, aber die Rolle darf das nicht (HTTP 403)."""
+    """Das Token ist gültig, aber die Rolle hat dieses Recht nicht (HTTP 403)."""
 
 
 class NetBirdNotFoundError(NetBirdError):
-    """Endpunkt oder Objekt existiert nicht (HTTP 404)."""
+    pass
 
 
 class NetBirdRequestError(NetBirdError):
-    """Server lehnt die Anfrage ab (HTTP 4xx/5xx)."""
+    pass
 
 
 def normalize_url(url: str) -> str:
-    """``https://nb.example.com/api/`` → ``https://nb.example.com``."""
+    """``https://nb.example.com/api/`` → ``https://nb.example.com``"""
     url = url.strip()
     if "://" not in url:
         url = f"https://{url}"
@@ -48,7 +46,7 @@ def normalize_url(url: str) -> str:
 
 
 def ids(items: list[Any] | None) -> list[str]:
-    """Die API liefert Referenzen als Objekte, erwartet beim Schreiben aber IDs."""
+    """Die API liefert Objekte, aber sie erwartet beim Schreiben IDs."""
     result: list[str] = []
     for item in items or []:
         if isinstance(item, dict):
@@ -60,8 +58,6 @@ def ids(items: list[Any] | None) -> list[str]:
 
 
 class NetBirdClient:
-    """Dünne Hülle um die REST-Endpunkte, die die Integration braucht."""
-
     def __init__(
         self, session: aiohttp.ClientSession, url: str, token: str, verify_ssl: bool = True
     ) -> None:
@@ -84,9 +80,9 @@ class NetBirdClient:
                 timeout=REQUEST_TIMEOUT,
             ) as resp:
                 if resp.status == 401:
-                    raise NetBirdAuthError("Token ungültig oder abgelaufen")
+                    raise NetBirdAuthError("Das Token ist ungültig oder abgelaufen")
                 if resp.status == 403:
-                    raise NetBirdPermissionError(f"Keine Berechtigung für {method} {path}")
+                    raise NetBirdPermissionError(f"Es gibt keine Berechtigung für {method} {path}")
                 if resp.status == 404:
                     raise NetBirdNotFoundError(f"{path} nicht gefunden")
                 if resp.status >= 400:
@@ -101,8 +97,6 @@ class NetBirdClient:
             raise
         except (aiohttp.ClientError, TimeoutError, ValueError) as err:
             raise NetBirdConnectionError(f"{method} {path}: {err}") from err
-
-    # --- Lesen ------------------------------------------------------------ #
 
     async def current_user(self) -> dict[str, Any]:
         return await self._request("GET", "/users/current")
@@ -158,10 +152,8 @@ class NetBirdClient:
     async def accessible_peers(self, peer_id: str) -> list[dict[str, Any]]:
         return await self._request("GET", f"/peers/{peer_id}/accessible-peers") or []
 
-    # --- Schreiben ---------------------------------------------------------- #
-
     async def set_policy_enabled(self, policy_id: str, enabled: bool) -> dict[str, Any]:
-        """Policy komplett neu schreiben – die API kennt kein Teil-Update."""
+        """Schreibt die ganze Policy, weil die API keine Teil-Updates kennt."""
         policy = await self.policy(policy_id)
         rules = []
         for rule in policy.get("rules", []):

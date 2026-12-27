@@ -1,5 +1,3 @@
-"""NetBird-Integration für Home Assistant (selbst gehosteter Management-Server)."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -73,7 +71,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: NetBirdConfigEntry) -> b
     )
     await coordinator.async_config_entry_first_refresh()
 
-    # Das Server-Gerät muss existieren, bevor Peers und Netzwerke darauf verweisen.
+    # Peers und Netzwerke verweisen auf das Server-Gerät. Deshalb muss es zuerst existieren.
     server = dr.async_get(hass).async_get_or_create(
         config_entry_id=entry.entry_id,
         identifiers={(DOMAIN, entry.entry_id)},
@@ -100,7 +98,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: NetBirdConfigEntry) -> 
 async def async_remove_config_entry_device(
     hass: HomeAssistant, entry: NetBirdConfigEntry, device
 ) -> bool:
-    """Geräte dürfen manuell entfernt werden, sobald NetBird sie nicht mehr kennt."""
+    """Der Benutzer darf ein Gerät entfernen, wenn NetBird es nicht mehr kennt."""
     data = entry.runtime_data.coordinator.data
     for _, identifier in device.identifiers:
         if identifier == entry.entry_id:
@@ -115,10 +113,10 @@ async def async_remove_config_entry_device(
 
 
 def _replaced_by_option(entity: er.RegistryEntry, entry_id: str) -> str | None:
-    """Welche Option über diese Entität entscheidet – und in welche Richtung.
+    """Liefert die Option, von der eine Entität abhängt.
 
-    ``"+option"``: existiert nur bei aktiver Option (Schalter, Zusatzsensor).
-    ``"-option"``: wird bei aktiver Option durch einen Schalter ersetzt.
+    ``"+option"``: Die Entität existiert nur, wenn die Option an ist.
+    ``"-option"``: Ein Schalter ersetzt die Entität, wenn die Option an ist.
     """
     uid = entity.unique_id.removeprefix(f"{entry_id}_")
     if entity.domain == "switch":
@@ -136,7 +134,6 @@ def _replaced_by_option(entity: er.RegistryEntry, entry_id: str) -> str | None:
 
 
 def _remove_replaced_entities(hass: HomeAssistant, entry: NetBirdConfigEntry) -> None:
-    """Nach einer Optionsänderung verwaiste Entitäten entfernen."""
     registry = er.async_get(hass)
     for entity in er.async_entries_for_config_entry(registry, entry.entry_id):
         rule = _replaced_by_option(entity, entry.entry_id)

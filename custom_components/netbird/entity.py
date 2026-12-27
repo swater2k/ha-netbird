@@ -1,5 +1,3 @@
-"""Basis-Entitäten und Helfer für dynamisch auftauchende Objekte."""
-
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable
@@ -20,13 +18,11 @@ if TYPE_CHECKING:
     from . import NetBirdConfigEntry
 
 
-# HA 2026.8 ersetzt DeviceInfo["via_device"] durch "via_device_id"; ältere
-# Versionen kennen nur den alten Schlüssel.
+# Home Assistant 2026.8 ersetzt "via_device" durch "via_device_id".
 _HAS_VIA_DEVICE_ID = "via_device_id" in DeviceInfo.__annotations__
 
 
 def via_server(entry: NetBirdConfigEntry) -> dict[str, Any]:
-    """Verknüpfung eines Peer- oder Netzwerk-Geräts mit dem Server-Gerät."""
     if _HAS_VIA_DEVICE_ID:
         return {"via_device_id": entry.runtime_data.server_device_id}
     return {"via_device": (DOMAIN, entry.entry_id)}
@@ -48,8 +44,6 @@ def server_device(entry: NetBirdConfigEntry, data: NetBirdData | None) -> Device
 
 
 class NetBirdEntity(StableEntityIdMixin, CoordinatorEntity[NetBirdCoordinator]):
-    """Entität am Server-Gerät."""
-
     _attr_has_entity_name = True
 
     def __init__(
@@ -63,8 +57,6 @@ class NetBirdEntity(StableEntityIdMixin, CoordinatorEntity[NetBirdCoordinator]):
 
 
 class NetBirdPeerEntity(StableEntityIdMixin, CoordinatorEntity[NetBirdCoordinator]):
-    """Entität an einem Peer-Gerät."""
-
     _attr_has_entity_name = True
 
     def __init__(
@@ -95,8 +87,6 @@ class NetBirdPeerEntity(StableEntityIdMixin, CoordinatorEntity[NetBirdCoordinato
 
 
 class NetBirdNetworkEntity(StableEntityIdMixin, CoordinatorEntity[NetBirdCoordinator]):
-    """Entität an einem Netzwerk-Gerät."""
-
     _attr_has_entity_name = True
 
     def __init__(
@@ -137,7 +127,7 @@ def track_items(
     get_ids: Callable[[NetBirdData], Iterable[str]],
     create: Callable[[str], list[Entity]],
 ) -> None:
-    """Legt Entitäten für neue Objekte an und räumt verschwundene auf."""
+    """Fügt Entitäten für neue Objekte hinzu und entfernt Entitäten für fehlende Objekte."""
     known: dict[str, list[Entity]] = {}
 
     @callback

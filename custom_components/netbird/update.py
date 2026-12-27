@@ -1,4 +1,4 @@
-"""Update-Hinweis für den Management-Server (nur Anzeige, keine Installation)."""
+"""Zeigt Updates nur an. Eine Installation ist nicht möglich."""
 
 from __future__ import annotations
 

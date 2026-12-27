@@ -10,7 +10,7 @@
           "verify_ssl": "SSL-Zertifikat prüfen"
         },
         "data_description": {
-          "url": "Basis-URL des NetBird-Dashboards, z. B. {example_url}. Ein angehängtes /api wird entfernt.",
+          "url": "Basis-URL des NetBird-Dashboards, zum Beispiel {example_url}. Die Integration entfernt /api am Ende.",
           "token": "Personal Access Token eines Service Users. Für reines Beobachten reicht die Rolle auditor, Steuerung braucht admin.",
           "verify_ssl": "Nur bei selbst signierten Zertifikaten ausschalten."
         }
@@ -31,7 +31,7 @@
           "verify_ssl": "SSL-Zertifikat prüfen"
         },
         "data_description": {
-          "url": "Basis-URL des NetBird-Dashboards, z. B. {example_url}. Ein angehängtes /api wird entfernt.",
+          "url": "Basis-URL des NetBird-Dashboards, zum Beispiel {example_url}. Die Integration entfernt /api am Ende.",
           "token": "Personal Access Token eines Service Users. Für reines Beobachten reicht die Rolle auditor, Steuerung braucht admin.",
           "verify_ssl": "Nur bei selbst signierten Zertifikaten ausschalten."
         }
@@ -39,7 +39,7 @@
     },
     "error": {
       "cannot_connect": "Server nicht erreichbar. Prüfe URL und Netzwerkweg.",
-      "invalid_auth": "Der Token wurde abgelehnt.",
+      "invalid_auth": "Der Server akzeptiert den Token nicht.",
       "insufficient_permissions": "Der Token ist gültig, darf aber keine Peers lesen.",
       "invalid_response": "Der Server antwortet, aber nicht wie eine NetBird-Management-API.",
       "unknown": "Unerwarteter Fehler"
@@ -70,16 +70,16 @@
           "control_setup_keys": "Steuerung: Setup-Keys"
         },
         "data_description": {
-          "scan_interval": "Wie oft der Management-Server abgefragt wird.",
+          "scan_interval": "Zeit zwischen zwei Abfragen des Management-Servers.",
           "token_warning_days": "So viele Tage vor Ablauf des Tokens erscheint ein Reparaturhinweis.",
           "audit_events": "Löst für jeden neuen Audit-Log-Eintrag ein netbird_audit_event aus und legt den Sensor für das letzte Ereignis an.",
-          "control_policies": "Legt je Zugriffs-Policy einen Schalter an. Braucht die Rolle admin.",
+          "control_policies": "F\u00fcgt f\u00fcr jede Zugriffs-Policy einen Schalter hinzu. Braucht die Rolle admin.",
           "control_networks": "Legt Schalter für Network-Resources und Routing-Peers an. Braucht die Rolle admin.",
           "control_peers": "Erlaubt die Aktionen Peer freigeben, Login-Ablauf setzen und Peer löschen.",
           "control_users": "Erlaubt die Aktionen Benutzer freigeben, ablehnen und sperren.",
           "control_groups": "Erlaubt die Aktionen Peer zu Gruppe hinzufügen und entfernen.",
           "control_dns": "Legt Schalter für Nameserver-Gruppen und DNS-Zonen an und erlaubt die Aktionen DNS-Eintrag setzen und löschen.",
-          "accessible_peers": "Legt je Peer einen Sensor mit der Anzahl erreichbarer Peers an. Kostet je Peer und Abfrage eine zusätzliche Anfrage.",
+          "accessible_peers": "Fügt für jeden Peer einen Sensor mit der Anzahl erreichbarer Peers hinzu. Jede Abfrage braucht dann eine weitere Anfrage für jeden Peer.",
           "control_setup_keys": "Erlaubt die Aktionen Setup-Key erzeugen und widerrufen."
         }
       }
@@ -395,7 +395,7 @@
         },
         "ephemeral": {
           "name": "Flüchtig",
-          "description": "Peers werden nach einer Weile offline automatisch entfernt."
+          "description": "NetBird entfernt einen Peer automatisch, wenn er l\u00e4ngere Zeit offline ist."
         }
       }
     },
@@ -413,7 +413,7 @@
         },
         "name": {
           "name": "Name",
-          "description": "Hostname; die Domain der Zone wird bei Bedarf angehängt."
+          "description": "Hostname. Bei einem kurzen Namen ergänzt die Integration die Domain der Zone."
         },
         "type": {
           "name": "Typ",
@@ -443,11 +443,11 @@
         },
         "name": {
           "name": "Name",
-          "description": "Hostname; die Domain der Zone wird bei Bedarf angehängt."
+          "description": "Hostname. Bei einem kurzen Namen ergänzt die Integration die Domain der Zone."
         },
         "type": {
           "name": "Typ",
-          "description": "Nur Einträge dieses Typs löschen; leer löscht alle Typen."
+          "description": "Löscht nur Einträge dieses Typs. Leer: alle Typen."
         }
       }
     },

@@ -1,4 +1,4 @@
-"""Aktionen. Jede Gruppe ist nur nutzbar, wenn sie in den Optionen freigegeben ist."""
+"""Jede Gruppe von Aktionen braucht eine Freigabe in den Optionen."""
 
 from __future__ import annotations
 
@@ -82,11 +82,6 @@ DELETE_RECORD_SCHEMA = vol.Schema(
         vol.Optional(ATTR_TYPE): vol.All(vol.Upper, vol.In(RECORD_TYPES)),
     }
 )
-
-
-# --------------------------------------------------------------------------- #
-# Auflösung von Ziel-Einträgen                                                  #
-# --------------------------------------------------------------------------- #
 
 
 def _loaded_entries(hass: HomeAssistant) -> list[NetBirdConfigEntry]:
@@ -178,7 +173,7 @@ def _find_zone(coordinator: NetBirdCoordinator, value: str) -> dict[str, Any]:
 
 
 def _record_name(zone: dict[str, Any], name: str) -> str:
-    """``nas`` → ``nas.home.internal``; vollständige Namen bleiben, wie sie sind."""
+    """``nas`` → ``nas.home.internal``. Vollständige Namen bleiben gleich."""
     name = name.strip().rstrip(".").lower()
     domain = (zone.get("domain") or "").strip().rstrip(".").lower()
     if not domain or name == domain or name.endswith(f".{domain}"):
@@ -201,11 +196,6 @@ async def _run(coordinator: NetBirdCoordinator, coro: Awaitable[Any]) -> Any:
         raise HomeAssistantError(f"NetBird: {err}") from err
     await coordinator.async_request_refresh()
     return result
-
-
-# --------------------------------------------------------------------------- #
-# Handler                                                                      #
-# --------------------------------------------------------------------------- #
 
 
 def async_setup_services(hass: HomeAssistant) -> None:

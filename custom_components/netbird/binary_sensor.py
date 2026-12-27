@@ -1,5 +1,3 @@
-"""Binärsensoren: Peer-Verbindung, Login-Ablauf, Freigabe, Routing-Peers."""
-
 from __future__ import annotations
 
 from collections.abc import Callable
@@ -47,7 +45,7 @@ PEER_BINARY_SENSORS: tuple[PeerBinaryDescription, ...] = (
         translation_key="approval_required",
         device_class=BinarySensorDeviceClass.PROBLEM,
         value_fn=lambda p: p.get("approval_required"),
-        # Peer-Freigabe gibt es nicht auf jedem Server – dann kein Sensor.
+        # Manche Server haben keine Freigabe für Peers. Dann gibt es diesen Sensor nicht.
         exists_fn=lambda p: "approval_required" in p,
     ),
 )
@@ -85,7 +83,7 @@ async def async_setup_entry(
         lambda data: data.services.keys(),
         lambda service_id: [ServiceEnabled(coordinator, entry, service_id)],
     )
-    # Mit freigegebener DNS-Steuerung übernehmen Schalter diese Rolle.
+    # Wenn die DNS-Steuerung an ist, ersetzen Schalter diese Sensoren.
     if not option_enabled(entry, CONF_CONTROL_DNS):
         track_items(
             coordinator,
@@ -122,7 +120,7 @@ class PeerBinarySensor(NetBirdPeerEntity, BinarySensorEntity):
 
 
 class RoutingPeerOnline(NetBirdNetworkEntity, BinarySensorEntity):
-    """An, sobald mindestens ein aktiver Routing-Peer des Netzwerks verbunden ist."""
+    """An, wenn mindestens ein aktiver Routing-Peer des Netzwerks verbunden ist."""
 
     _attr_translation_key = "routing_peer_online"
     _attr_device_class = BinarySensorDeviceClass.CONNECTIVITY
@@ -181,8 +179,6 @@ def dns_attributes(item: dict[str, Any], kind: str, groups: dict[str, Any]) -> d
 
 
 class DnsItemEnabled(NetBirdEntity, BinarySensorEntity):
-    """Nameserver-Gruppe oder DNS-Zone aktiv (nur lesend)."""
-
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
     def __init__(
@@ -211,8 +207,6 @@ class DnsItemEnabled(NetBirdEntity, BinarySensorEntity):
 
 
 class ServiceEnabled(NetBirdEntity, BinarySensorEntity):
-    """Dienst des NetBird-Reverse-Proxys aktiv (nur lesend)."""
-
     _attr_translation_key = "service"
 
     def __init__(

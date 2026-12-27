@@ -9,9 +9,9 @@
   <a href="https://github.com/swater2k/ha-netbird/releases"><img src="https://img.shields.io/github/v/release/swater2k/ha-netbird" alt="Release"></a>
 </p>
 
-A custom integration for a self-hosted [NetBird](https://netbird.io) management server: peer status, routing peers, users, groups, setup keys, token expiry and the audit log — plus optional control of policies, network resources, peers, users, groups and setup keys.
+A custom integration for a self-hosted [NetBird](https://netbird.io) management server. It shows peers, routing peers, users, groups, setup keys, token expiry and the audit log. As an option, it can control policies, network resources, peers, users, groups and setup keys.
 
-It talks to the documented NetBird REST API with the personal access token of a service user. Nothing is installed on the NetBird host.
+It uses the official NetBird REST API with the personal access token of a service user. You do not install software on the NetBird host.
 
 > [!NOTE]
 > Community project, not affiliated with NetBird GmbH.
@@ -25,9 +25,11 @@ It talks to the documented NetBird REST API with the personal access token of a 
 - **Token expiry**: a repair issue appears before the integration's own access token runs out
 - **DNS**: nameserver groups and custom DNS zones with their records
 - **Reverse proxy**: status of services published through NetBird's reverse proxy (read-only)
-- **Optional control**: switches for policies, network resources, routing peers, nameserver groups and DNS zones, actions for peers, users, groups, setup keys and DNS records — each one turned on separately
-- **Stable entity IDs**: new entities are named after the device and entity only, never after the area the device is assigned to
-- Endpoints missing on older servers are skipped instead of breaking the integration
+- **Optional control**. You turn on each function separately:
+  - switches for policies, network resources, routing peers, nameserver groups and DNS zones
+  - actions for peers, users, groups, setup keys and DNS records
+- **Stable entity IDs**: the names of new entities contain the device and the entity, but not the area
+- If an older server does not have an endpoint, the integration ignores it
 
 ## Requirements
 
@@ -56,20 +58,20 @@ Manual alternative: copy `custom_components/netbird` into your `custom_component
 
 | Field | Default | Description |
 |---|---|---|
-| Management URL | – | Base URL of the dashboard, for example `https://netbird.example.com`. A trailing `/api` is removed. |
+| Management URL | – | Base URL of the dashboard, for example `https://netbird.example.com`. The integration removes `/api` at the end. |
 | Access token | – | Personal access token of the service user |
 | Verify SSL certificate | on | Turn off only for self-signed certificates |
 
-The connection and the token are checked before saving. An invalid token later on starts the re-authentication flow; a new token can also be entered via **Reconfigure**.
+The integration checks the connection and the token before it saves them. If the token becomes invalid, Home Assistant asks for a new token. You can also enter a new token with **Reconfigure**.
 
 ### Options
 
 | Option | Default | Description |
 |---|---|---|
-| Polling interval | `60 s` | How often the server is queried (15–900 s) |
+| Polling interval | `60 s` | Time between two polls (15–900 s) |
 | Token expiry warning | `14 d` | Days before expiry the repair issue appears |
 | Audit events | on | Fires `netbird_audit_event` and adds the last audit event sensor |
-| Accessible peers per peer | off | Adds a sensor per peer with the number of peers it may reach; one extra request per peer and poll |
+| Accessible peers per peer | off | Adds a sensor for each peer with the number of peers that it can reach. Each poll then needs one more request for each peer. |
 | Control: policies | off | One switch per access policy |
 | Control: networks | off | Switches for network resources and routing peers |
 | Control: peer management | off | Actions approve peer, set login expiration, delete peer |
@@ -78,11 +80,11 @@ The connection and the token are checked before saving. An invalid token later o
 | Control: setup keys | off | Actions create and revoke setup key |
 | Control: DNS | off | Switches for nameserver groups and DNS zones, actions set and delete DNS record |
 
-If a control function is on but the service user may not change that area, a repair issue names the missing permissions. Turning an option off removes the entities it added; binary sensors replaced by switches come back.
+If the service user does not have the permission for a control function, a repair issue shows the missing permissions. If you turn off an option, the integration removes its entities. Binary sensors then replace the switches.
 
 ## Entities
 
-Entities marked ✗ are disabled by default and can be enabled in the entity settings.
+By default, entities with ✗ are off. You can enable them in the entity settings.
 
 ### NetBird server
 
@@ -90,15 +92,15 @@ Entities marked ✗ are disabled by default and can be enabled in the entity set
 |---|---|---|
 | Peers, peers online (offline peers as attribute) | sensor | ✓ |
 | Users, users awaiting approval, blocked users (users as attribute) | sensor | ✓ |
-| Group *name* — peers per group | sensor | ✓ |
+| Group *name*: number of peers | sensor | ✓ |
 | Valid setup keys | sensor | ✓ |
-| Setup key *name* — valid, expired, revoked, used up | sensor (diagnostic) | ✓ |
+| Setup key *name*: valid, expired, revoked, used up | sensor (diagnostic) | ✓ |
 | Last audit event | sensor | ✓ |
 | Token expiration | sensor (timestamp, diagnostic) | ✓ |
 | Management server | update | ✓ |
-| Nameserver *name* — nameservers, domains and groups as attributes | binary sensor (diagnostic), switch with control option | ✓ |
+| Nameserver *name*: nameservers, domains and groups as attributes | binary sensor (diagnostic), switch with control option | ✓ |
 | DNS zone *name* | binary sensor (diagnostic), switch with control option | ✓ |
-| DNS zone *name* records — records as attribute | sensor | ✓ |
+| DNS zone *name* records, records as attribute | sensor | ✓ |
 | Reverse proxy *name*, reverse proxy *name* status | binary sensor, sensor | ✓ |
 
 ### Per peer
@@ -107,7 +109,7 @@ Entities marked ✗ are disabled by default and can be enabled in the entity set
 |---|---|---|
 | Connected | binary sensor (connectivity) | ✓ |
 | Login expired | binary sensor (problem) | ✓ |
-| Approval required — only if the server supports peer approval | binary sensor (problem) | ✓ |
+| Approval required, only if the server supports peer approval | binary sensor (problem) | ✓ |
 | Last seen | sensor (timestamp) | ✓ |
 | NetBird IP, client version, operating system | sensor (diagnostic) | ✓ |
 | Connection IP, location, last login | sensor (diagnostic) | ✗ |
@@ -135,7 +137,7 @@ Entities marked ✗ are disabled by default and can be enabled in the entity set
 | `netbird_peer_removed` | a peer disappears | same as above |
 | `netbird_audit_event` | a new audit log entry appears | `activity`, `activity_code`, `initiator_name`, `initiator_email`, `target_id`, `meta`, `timestamp` |
 
-Entries that already exist when Home Assistant starts are not fired again.
+When Home Assistant starts, it does not send events for old entries.
 
 ```yaml
 automation:
@@ -152,19 +154,19 @@ automation:
 
 ## Actions
 
-Each group of actions only works if its control option is turned on. The NetBird server field is only needed if several servers are configured.
+Each group of actions operates only if its control option is on. The NetBird server field is necessary only if you have more than one server.
 
 | Action | Option | Description |
 |---|---|---|
 | `netbird.approve_peer` | peer management | Approve a peer waiting for approval |
 | `netbird.set_login_expiration` | peer management | Turn login expiration of a peer on or off |
-| `netbird.delete_peer` | peer management | Remove a peer; it has to register again |
+| `netbird.delete_peer` | peer management | Remove a peer. The peer must register again. |
 | `netbird.approve_user` / `netbird.reject_user` | user management | Handle users waiting for approval (e-mail, name or ID) |
 | `netbird.block_user` | user management | Block or unblock a user |
 | `netbird.add_peer_to_group` / `netbird.remove_peer_from_group` | group membership | Change group membership, for example to grant access through a policy |
-| `netbird.create_setup_key` | setup keys | Create a setup key; the key is returned in the response |
+| `netbird.create_setup_key` | setup keys | Create a setup key. The response contains the key. |
 | `netbird.revoke_setup_key` | setup keys | Revoke a setup key by name or ID |
-| `netbird.set_dns_record` | DNS | Create or update an A, AAAA or CNAME record in a DNS zone; short names get the zone domain appended |
+| `netbird.set_dns_record` | DNS | Create or update an A, AAAA or CNAME record in a DNS zone. The action adds the domain of the zone to a short name. |
 | `netbird.delete_dns_record` | DNS | Delete records with a name, optionally only of one type |
 
 ```yaml
@@ -177,7 +179,7 @@ data:
 response_variable: setup_key
 ```
 
-Reverse proxy services are read-only on purpose: the API does not return their authentication secrets, so writing a service back could remove them.
+Reverse proxy services are read-only. The API does not return their authentication secrets. If the integration writes a service, these secrets can get lost.
 
 ## Removal
 
@@ -188,10 +190,10 @@ Reverse proxy services are read-only on purpose: the API does not return their a
 ## Troubleshooting
 
 - **"Server not reachable"**: check the URL. Home Assistant has to reach the dashboard address, including the internal DNS name if you use split DNS.
-- **"The token was rejected"**: the token is wrong, expired or was deleted.
-- **"The token is valid, but may not read peers"**: give the service user at least the auditor role.
+- **"The token was rejected"**: the token is incorrect or expired, or it does not exist.
+- **"The token is valid, but it cannot read peers"**: give the service user at least the auditor role.
 - **A control switch fails with a permission error**: the service user needs the admin role.
-- **Diagnostics**: Settings → Devices & services → NetBird → ⋮ → Download diagnostics. URL, token, e-mail addresses and public IPs are redacted.
+- **Diagnostics**: Settings → Devices & services → NetBird → ⋮ → Download diagnostics. The file does not contain the URL, the token, e-mail addresses or public IP addresses.
 
 ```yaml
 logger:
